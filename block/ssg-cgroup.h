@@ -3,14 +3,7 @@
 #define SSG_CGROUP_H
 #include <linux/blk-cgroup.h>
 
-#if IS_ENABLED(CONFIG_MQ_IOSCHED_SSG_CGROUP)
-struct ssg_blkcg {
-	struct blkcg_policy_data cpd; /* must be the first member */
-
-	int max_available_ratio;
-};
-
-static struct cgroup_subsys_state *blkcg_css(void)
+static inline struct cgroup_subsys_state *blkcg_css(void)
 {
 	struct cgroup_subsys_state *css;
 
@@ -19,6 +12,13 @@ static struct cgroup_subsys_state *blkcg_css(void)
 		return css;
 	return task_css(current, io_cgrp_id);
 }
+
+#if IS_ENABLED(CONFIG_MQ_IOSCHED_SSG_CGROUP)
+struct ssg_blkcg {
+	struct blkcg_policy_data cpd; /* must be the first member */
+
+	int max_available_ratio;
+};
 
 struct ssg_blkg {
 	struct blkg_policy_data pd; /* must be the first member */
