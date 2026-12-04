@@ -186,6 +186,8 @@ jobs:
           DEFCONFIG="${{ github.event.inputs.defconfig || 'vendor/whyred-perf_defconfig' }}"
           echo "CONFIG_NOMOUNT=y" >> "$KERNEL_DIR/arch/arm64/configs/$DEFCONFIG"
           echo "CONFIG_AUDIT=y" >> "$KERNEL_DIR/arch/arm64/configs/$DEFCONFIG"
+          echo "CONFIG_KSU=y" >> "$KERNEL_DIR/arch/arm64/configs/$DEFCONFIG"
+          echo "CONFIG_KSU=SUSFS=y" >> "$KERNEL_DIR/arch/arm64/configs/$DEFCONFIG"
           
       - name: Build kernel
         id: build
