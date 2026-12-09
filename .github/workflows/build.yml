@@ -38,8 +38,9 @@ env:
   KERNEL_DIR: ${{ github.workspace }}/kernel
   TC_DIR: ${{ github.workspace }}/toolchain/aosp-clang
   OUT_DIR: ${{ github.workspace }}/kernel/out
-  AOSP_CLANG_TAG: r614150
+  AOSP_CLANG_TAG: r639965
   AOSP_CLANG_URL: https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86
+  CUSTOM_CFLAGS: "-march=armv8-a -mno-outline"
   # Hapus tanda # di baris bawah ini jika ingin set tanggal build manual/custom.
   # Jika tetap dikomentari (default), kernel pakai timestamp build asli dari runner.
   # KBUILD_BUILD_TIMESTAMP="Sun June 21 16:02:52 WIB 2026"
@@ -121,11 +122,12 @@ jobs:
         if: steps.cache-toolchain.outputs.cache-hit != 'true'
         run: |
           mkdir -p "$TC_DIR"
-          curl -L --fail \
+          curl -L --fail --retry 5 --retry-delay 10 --retry-all-errors \
             "${AOSP_CLANG_URL}/+archive/refs/heads/mirror-goog-main-llvm-toolchain-source/clang-${AOSP_CLANG_TAG}.tar.gz" \
             -o /tmp/clang.tar.gz
           tar -xzf /tmp/clang.tar.gz -C "$TC_DIR"
           rm -f /tmp/clang.tar.gz
+          test -x "$TC_DIR/bin/clang" || { echo "clang tidak ditemukan setelah ekstrak"; exit 1; }
 
       # ------------------------------------------------------------------
       # 6. CACHE CCACHE (mempercepat rebuild berikutnya)
@@ -134,13 +136,14 @@ jobs:
         uses: actions/cache@v5
         with:
           path: ~/.ccache
-          key: ccache-${{ github.event.inputs.defconfig || 'vendor/whyred-perf_defconfig' }}-${{ github.run_id }}
+          key: ccache-${{ env.AOSP_CLANG_TAG }}-${{ github.event.inputs.defconfig || 'vendor/whyred-perf_defconfig' }}-${{ github.run_id }}
           restore-keys: |
-            ccache-${{ github.event.inputs.defconfig || 'vendor/whyred-perf_defconfig' }}-
+            ccache-${{ env.AOSP_CLANG_TAG }}-${{ github.event.inputs.defconfig || 'vendor/whyred-perf_defconfig' }}-
 
       - name: Setup ccache
         run: |
-          export CCACHE_DIR=~/.ccache
+          echo "CCACHE_DIR=$HOME/.ccache" >> "$GITHUB_ENV"
+          export CCACHE_DIR="$HOME/.ccache"
           ccache -M 5G
           ccache -z
 
@@ -152,8 +155,18 @@ jobs:
 
       - name: Show toolchain info
         run: |
-          which clang
+          for t in clang clang++ ld.lld llvm-ar llvm-nm llvm-objcopy llvm-objdump llvm-strip llvm-readelf llvm-size; do
+            p=$(command -v "$t") || { echo "::error::$t tidak ditemukan"; exit 1; }
+            case "$p" in
+              "$TC_DIR"/*) ;;
+              *) echo "::warning::$t bukan dari AOSP clang: $p" ;;
+            esac
+          done
           clang --version
+          ld.lld --version
+          echo 'int main(void){return 0;}' > /tmp/t.c
+          clang --target=aarch64-linux-gnu $CUSTOM_CFLAGS -Werror=unknown-warning-option -c /tmp/t.c -o /tmp/t64.o
+          clang --target=arm-linux-gnueabi -c /tmp/t.c -o /tmp/t32.o
 
       # ------------------------------------------------------------------
       # 7.5. SIAPKAN NAMA ARTIFACT
@@ -199,8 +212,6 @@ jobs:
 
           DEFCONFIG="${{ github.event.inputs.defconfig || 'vendor/whyred-perf_defconfig' }}"
           LTO_MODE="${{ github.event.inputs.lto_mode || 'thin' }}"
-
-          CUSTOM_CFLAGS="-march=armv8-a -mno-outline"
 
           TOOLCHAIN_ARGS=(
             ARCH=arm64
