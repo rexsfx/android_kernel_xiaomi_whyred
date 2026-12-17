@@ -629,13 +629,13 @@
 		wake-capable-sensor;
 		trips {
 			gold_trip: gold-trip {
-				temperature = <50000>;
+				temperature = <58000>;
 				hysteresis = <0>;
 				type = "passive";
 			};
 
 			silver_trip: silver-trip {
-				temperature = <53000>;
+				temperature = <62000>;
 				hysteresis = <0>;
 				type = "passive";
 			};
