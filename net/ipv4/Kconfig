@@ -691,6 +691,14 @@ config TCP_CONG_BBR
 	  bufferbloat, policers, or AQM schemes that do not provide a delay
 	  signal. It requires the fq ("Fair Queue") pacing packet scheduler.
 
+config TCP_CONG_ROCCET_V2
+	tristate "ROCCET v2 TCP"
+	default n
+	help
+	  ROCCET v2 is a delivery-rate and smoothed RTT hybrid congestion
+	  control with random wireless loss discrimination, aimed at Wi-Fi
+	  and 4G/5G links.
+
 choice
 	prompt "Default TCP congestion control"
 	default DEFAULT_CUBIC
@@ -728,6 +736,9 @@ choice
 	config DEFAULT_BBR
 		bool "BBR" if TCP_CONG_BBR=y
 
+	config DEFAULT_ROCCET_V2
+		bool "ROCCET v2" if TCP_CONG_ROCCET_V2=y
+
 	config DEFAULT_RENO
 		bool "Reno"
 endchoice
@@ -752,6 +763,7 @@ config DEFAULT_TCP_CONG
 	default "dctcp" if DEFAULT_DCTCP
 	default "cdg" if DEFAULT_CDG
 	default "bbr" if DEFAULT_BBR
+	default "roccet_v2" if DEFAULT_ROCCET_V2
 	default "cubic"
 
 config TCP_MD5SIG
