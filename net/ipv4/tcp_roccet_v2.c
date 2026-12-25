@@ -21,8 +21,8 @@
 #include <linux/moduleparam.h>
 #include <linux/printk.h>
 #include <linux/time.h>
+#include <linux/time64.h>
 #include <net/tcp.h>
-#include <vdso/time64.h>
 
 #ifndef ICSK_CA_PRIV_SIZE
 #define ICSK_CA_PRIV_SIZE sizeof(((struct inet_connection_sock *)0)->icsk_ca_priv)
@@ -30,12 +30,12 @@
 
 static inline u32 roccet_v2_snd_cwnd(const struct tcp_sock *tp)
 {
-	return tcp_snd_cwnd(tp);
+	return tp->snd_cwnd;
 }
 
 static inline void roccet_v2_snd_cwnd_set(struct tcp_sock *tp, u32 cwnd)
 {
-	tcp_snd_cwnd_set(tp, cwnd);
+	tp->snd_cwnd = cwnd;
 }
 
 #define ROCCET_V2_BETA_SCALE 1024
@@ -639,9 +639,9 @@ static void roccet_v2_enter_min_rtt_probe(struct sock *sk, u32 now)
 		return;
 	}
 
-	interval = max(roccet_v2_probe_min_us(),
-		       min(ca->curr_rtt,
-			   ROCCET_V2_MAX_PROBE_INTERVAL_MS * USEC_PER_MSEC));
+	interval = max_t(u32, roccet_v2_probe_min_us(),
+			 min_t(u32, ca->curr_rtt,
+			       ROCCET_V2_MAX_PROBE_INTERVAL_MS * USEC_PER_MSEC));
 
 	probe_cwnd = min(roccet_v2_bdp(ca, 75, 4U),
 			 max((roccet_v2_snd_cwnd(tp) * 3) / 4, 4U));
@@ -744,10 +744,10 @@ static u32 roccet_v2_recalc_ssthresh(struct sock *sk)
 	if (roccet_v2_is_wireless_loss(ca)) {
 		u32 wbeta = clamp_t(u32, READ_ONCE(wireless_beta), 512U, ROCCET_V2_BETA_SCALE);
 
-		return max((cwnd * wbeta) / ROCCET_V2_BETA_SCALE, TCP_INIT_CWND);
+		return max_t(u32, (cwnd * wbeta) / ROCCET_V2_BETA_SCALE, TCP_INIT_CWND);
 	}
-	return max((cwnd * clamp_t(u32, READ_ONCE(beta), 512U, ROCCET_V2_BETA_SCALE)) /
-		   ROCCET_V2_BETA_SCALE, TCP_INIT_CWND);
+	return max_t(u32, (cwnd * clamp_t(u32, READ_ONCE(beta), 512U, ROCCET_V2_BETA_SCALE)) /
+		     ROCCET_V2_BETA_SCALE, TCP_INIT_CWND);
 }
 
 static u32 roccet_v2_undo_cwnd(struct sock *sk)
