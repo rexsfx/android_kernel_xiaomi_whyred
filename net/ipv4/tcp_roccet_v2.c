@@ -973,6 +973,9 @@ static void roccet_v2_control(struct sock *sk, const struct rate_sample *rs)
 	u8 ca_state = inet_csk(sk)->icsk_ca_state;
 	u32 now = jiffies_to_usecs(tcp_jiffies32);
 
+	if (unlikely((1 << sk->sk_state) & (TCPF_SYN_SENT | TCPF_SYN_RECV)))
+		return;
+
 	roccet_v2_update_model(sk, rs);
 
 	if (rs->acked_sacked > 0) {
