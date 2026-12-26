@@ -1092,7 +1092,7 @@ static struct tcp_congestion_ops roccet_v2_tcp __read_mostly = {
 	.min_tso_segs	= roccet_v2_min_tso_segs,
 #endif
 	.owner		= THIS_MODULE,
-	.name		= "roccet_v2",
+	.name		= "roccet_v2.1",
 };
 
 static int __init roccet_v2_register(void)
@@ -1111,4 +1111,4 @@ module_exit(roccet_v2_unregister);
 
 MODULE_AUTHOR("Hafidz Muzakky <ais.muzakky@gmail.com>");
 MODULE_LICENSE("GPL");
-MODULE_DESCRIPTION("ROCCET v2 TCP (Precision Delivery-Rate & srRTT Hybrid)");
+MODULE_DESCRIPTION("ROCCET v2.1 TCP (3-Regime Mobile/4G/5G Zero-Yield Hybrid)");

@@ -692,12 +692,14 @@ config TCP_CONG_BBR
 	  signal. It requires the fq ("Fair Queue") pacing packet scheduler.
 
 config TCP_CONG_ROCCET_V2
-	tristate "ROCCET v2 TCP"
+	tristate "ROCCET v2.1 TCP"
 	default n
 	help
-	  ROCCET v2 is a delivery-rate and smoothed RTT hybrid congestion
-	  control with random wireless loss discrimination, aimed at Wi-Fi
-	  and 4G/5G links.
+	  ROCCET v2.1 upgrades ROCCET v2 with 3-regime delivery-rate and srRTT
+	  control tuned for mobile Wi-Fi and 4G/5G: tight solo low-ping cap
+	  (112% BDP), jitter-filtered loss-immune wireless mode (130% BDP,
+	  bounded extra_acked), HARQ spike filtering, and BDP-scaled zero-yield
+	  competitor/tower takeover (fairness_mode=0).
 
 choice
 	prompt "Default TCP congestion control"
@@ -737,7 +739,7 @@ choice
 		bool "BBR" if TCP_CONG_BBR=y
 
 	config DEFAULT_ROCCET_V2
-		bool "ROCCET v2" if TCP_CONG_ROCCET_V2=y
+		bool "ROCCET v2.1" if TCP_CONG_ROCCET_V2=y
 
 	config DEFAULT_RENO
 		bool "Reno"
@@ -763,7 +765,7 @@ config DEFAULT_TCP_CONG
 	default "dctcp" if DEFAULT_DCTCP
 	default "cdg" if DEFAULT_CDG
 	default "bbr" if DEFAULT_BBR
-	default "roccet_v2" if DEFAULT_ROCCET_V2
+	default "roccet_v2.1" if DEFAULT_ROCCET_V2
 	default "cubic"
 
 config TCP_MD5SIG
