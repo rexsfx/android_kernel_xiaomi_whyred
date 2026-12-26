@@ -691,6 +691,14 @@ config TCP_CONG_BBR
 	  bufferbloat, policers, or AQM schemes that do not provide a delay
 	  signal. It requires the fq ("Fair Queue") pacing packet scheduler.
 
+config TCP_CONG_BBRPLUS
+	tristate "BBRplus TCP"
+	default n
+	help
+	  BBRplus is a modified version of BBR originally by dog250 and
+	  cx9208. It requires the fq ("Fair Queue") pacing packet scheduler
+	  or the internal TCP pacing.
+
 config TCP_CONG_ROCCET_V2
 	tristate "ROCCET v2.1 TCP"
 	default n
@@ -738,6 +746,9 @@ choice
 	config DEFAULT_BBR
 		bool "BBR" if TCP_CONG_BBR=y
 
+	config DEFAULT_BBRPLUS
+		bool "BBRplus" if TCP_CONG_BBRPLUS=y
+
 	config DEFAULT_ROCCET_V2
 		bool "ROCCET v2.1" if TCP_CONG_ROCCET_V2=y
 
@@ -765,6 +776,7 @@ config DEFAULT_TCP_CONG
 	default "dctcp" if DEFAULT_DCTCP
 	default "cdg" if DEFAULT_CDG
 	default "bbr" if DEFAULT_BBR
+	default "bbrplus" if DEFAULT_BBRPLUS
 	default "roccet_v2.1" if DEFAULT_ROCCET_V2
 	default "cubic"
 
